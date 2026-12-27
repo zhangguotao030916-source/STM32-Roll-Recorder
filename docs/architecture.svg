@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="name description">
+<title id="name">Enregistreur de roulis STM32 · architecture BXB2</title>
+<desc id="description">Le STM32 lit les données inertielles, estime le roulis et conserve les derniers échantillons. Un bouton ou une inclinaison prolongée déclenche la capture. L’événement est ensuite sauvegardé et peut être relu sur PC.</desc>
+<defs>
+ <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path fill="#525252" d="M0 0L10 5 0 10Z"/></marker>
+ <style>
+ text{font-family:"Segoe UI",Arial,sans-serif;fill:#141414;font-size:18px}
+ .k{font-size:15px;letter-spacing:1.6px;font-weight:700;fill:#353535}
+ .title{font-size:31px;font-weight:650;fill:white}
+ .h{font-size:22px;font-weight:650}
+ .hint{font-size:16px;fill:#595959}
+ .mono{font-family:Consolas,monospace;font-size:16px}
+ .box{fill:white;stroke:#cfcfcf;stroke-width:1.5}
+ .flow{stroke:#282828;stroke-width:2.5;fill:none;marker-end:url(#a)}
+ .light{fill:#fff}.mint{fill:#cbcbcb}
+ </style>
+</defs>
+<rect width="1200" height="700" fill="#f6f6f6"/>
+<path d="M0 0H1200V92H0Z" fill="#191919"/>
+<text class="k mint" x="35" y="30">STM32F103C8T6  /  BXB2</text>
+<text class="title" x="33" y="69">De la mesure à la relecture</text>
+<text class="light" x="1165" y="56" text-anchor="end">C sans RTOS  ·  TIM3  ·  100 Hz nominaux</text>
+<rect x="295" y="116" width="599" height="366" rx="18" fill="#ececec" stroke="#c8c8c8"/>
+<text x="321" y="149" class="k">MICROCONTRÔLEUR</text>
+<text x="868" y="149" class="hint" text-anchor="end">Boucle de 10 ms</text>
+<g class="box">
+ <rect x="34" y="171" width="215" height="119" rx="11"/>
+ <rect x="34" y="337" width="215" height="119" rx="11"/>
+ <rect x="320" y="171" width="548" height="119" rx="11"/>
+ <rect x="320" y="337" width="254" height="119" rx="11"/>
+ <rect x="613" y="337" width="255" height="119" rx="11"/>
+ <rect x="943" y="171" width="224" height="119" rx="11"/>
+ <rect x="943" y="337" width="224" height="119" rx="11"/>
+</g>
+<text x="54" y="203" class="h">Capteur inertiel</text>
+<text x="54" y="237">I²C · PB10 / PB11</text>
+<text x="54" y="266" class="mono">WHO_AM_I = 0x70</text>
+<text x="54" y="370" class="h">Commandes</text>
+<text x="54" y="401">PB1 · capture</text>
+<text x="54" y="429" class="hint">PB0 · armer / relire</text>
+<text x="341" y="204" class="h">01   Estimer le roulis</text>
+<text x="341" y="237">Accéléromètre AY, AZ  +  gyroscope GX corrigé</text>
+<text x="341" y="266" class="hint">Filtre complémentaire · intégration 98 % + angle gravitaire 2 %</text>
+<text x="339" y="370" class="h">02   Déclencher</text>
+<text x="339" y="401">Bouton ou 21 points</text>
+<text x="339" y="429" class="hint">|Δ| ≥ 30° · YZ ≥ 0,5 g</text>
+<text x="632" y="370" class="h">03   Conserver</text>
+<text x="632" y="401">Tampon circulaire</text>
+<text x="632" y="429" class="hint">300 × 10 octets en RAM</text>
+<text x="961" y="203" class="h">PC · CH340</text>
+<text x="961" y="237">UART TX · PA9</text>
+<text x="961" y="266" class="hint">9 600 bit/s · CSV / HTML</text>
+<text x="961" y="370" class="h">Flash W25Q64</text>
+<text x="961" y="401">SPI · PA4 à PA7</text>
+<text x="961" y="429" class="hint">16 secteurs · CRC32</text>
+<path class="flow" d="M249 229H318"/><path class="flow" d="M249 397H318"/>
+<path class="flow" d="M447 290V335"/><path class="flow" d="M742 290V335"/>
+<path class="flow" d="M574 397H611"/>
+<path class="flow" marker-start="url(#a)" d="M871 397H941"/>
+<path class="flow" d="M868 355H908V229H941"/>
+<text x="34" y="530" class="k">FENÊTRE DE CAPTURE  /  300 ÉCHANTILLONS</text>
+<text class="h" x="789" y="531" text-anchor="middle">Déclenchement</text>
+<rect x="34" y="552" width="755" height="52" rx="6" fill="#2a2a2a"/>
+<rect x="790" y="552" width="377" height="52" rx="6" fill="#525252"/>
+<path d="M789 541V615" stroke="#080808" stroke-width="5"/>
+<text class="light" x="411" y="585" text-anchor="middle">200 points avant l’événement</text>
+<text class="light" x="978" y="585" text-anchor="middle">Déclenchement + 99 points</text>
+<text class="mono" x="34" y="636">#0  −2,00 s</text>
+<text class="mono" x="789" y="636" text-anchor="middle">#200  0 s</text>
+<text class="mono" x="1167" y="636" text-anchor="end">#299  +0,99 s</text>
+<text x="34" y="676" class="hint">À la fin de la capture, la carte vérifie les données puis écrit l’en-tête. L’acquisition est suspendue pendant la sauvegarde et la relecture.</text>
+</svg>

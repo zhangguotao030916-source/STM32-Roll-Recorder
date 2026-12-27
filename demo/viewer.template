@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>STM32 · Enregistreur de roulis</title>
+<style>
+*{box-sizing:border-box} :root{--ink:#2a2a2a;--fg:#5c5c5c;--teal:#121212;--light:#ececec;--line:#dddddd;--amber:#727272;--violet:#424242}
+body{margin:0;color:var(--ink);background:#f5f5f5;font:15px/1.53 "Segoe UI","Microsoft YaHei UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit;cursor:pointer} button{border:0;background:transparent;padding:0}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #b3b3b3;outline-offset:3px}
+main,.top{width:min(1200px,94%);margin:auto}header{background:#191919;color:white}.top,.between,.row,.switch,.controls,.legend{display:flex;align-items:center;gap:12px}.between,.top{justify-content:space-between}.top{min-height:62px}.logo{color:#c9c9c9}.family{letter-spacing:1.9px;font-weight:650;font-size:13px}.family small{font-weight:400;letter-spacing:1px;color:#d2d2d2}
+.switch{border:1px solid #6b6b6b;border-radius:8px;gap:0;overflow:hidden}.switch button{padding:5px 13px;font-size:13px;min-width:52px;color:#e7e7e7}.switch button[aria-pressed=true]{color:#191919;background:#fafafa;font-weight:650}
+.intro{padding:26px 0 20px;align-items:flex-end;flex-wrap:wrap}h1,h2,p{margin:0}h1{font-size:clamp(28px,3vw,38px);letter-spacing:-.7px;line-height:1.24;font-weight:680}
+h2{font-size:19px;line-height:1.35;font-weight:650}.sub{color:var(--fg);margin-top:5px}.tabs{display:flex;padding:5px;border:1px solid #dedede;border-radius:12px;background:#eaeaea;gap:3px}.tabs button{padding:10px 18px;font-weight:600;font-size:15px;border-radius:8px;color:#5c5c5c;white-space:nowrap}.tabs [aria-pressed=true]{background:white;box-shadow:0 1px 5px #3e3e3e25;color:var(--teal)}.tabs span{font-size:12px;padding-right:7px;opacity:.8}
+.instrument{display:grid;grid-template-columns:minmax(0,1fr) 294px;background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 4px 16px #34343406}
+.plot{padding:22px 24px 18px;min-width:0}.plotTop{flex-wrap:wrap;gap:7px}.legend{gap:16px;font-size:13px;flex-wrap:wrap}.legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.legend i{width:18px;border-top:3px solid var(--teal)}.legend .raw{border-color:var(--amber);border-width:2px}.legend .threshold{border-top:2px dashed var(--violet)}
+#chart{display:block;width:100%;height:315px;cursor:crosshair;touch-action:pan-y;overflow:visible;margin:7px 0 5px}svg text{font-family:inherit}
+.controls{gap:14px;min-height:44px}.action{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--teal);color:white;min-height:39px;padding:8px 14px;min-width:103px;border-radius:8px;font-size:14px;font-weight:600}.action:hover{background:#464646}
+input{accent-color:var(--teal);cursor:pointer;min-width:36px;width:100%;flex:1}
+.tiny{height:36px;border:1px solid #d4d4d4;border-radius:7px;padding:5px 9px;font-size:13px;font-weight:550;background:white;white-space:nowrap}.tiny:hover{background:#f5f5f5}
+aside{background:#2a2a2a;color:white;display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding:23px 24px}.kicker{color:#cdcdcd;font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase}
+#dial{display:block;width:100%;height:113px;margin-top:3px}#value{font-size:43px;letter-spacing:-1px;font-weight:650;line-height:1.14;color:#d2d2d2}#moment{font-size:14px;font-weight:500;line-height:1.35;margin-top:6px;color:#e3e3e3}
+dl{margin:0}dl div{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid #ffffff24;font-size:14px;gap:4px}dt{color:#d1d1d1}dd{margin:0;font-weight:600;white-space:nowrap}.mono{font-family:Consolas,monospace}
+.note{display:flex;gap:12px;align-items:flex-start;border-top:1px solid var(--line);padding:17px 24px;background:#fafafa;grid-column:1/-1;color:#444444}.dot{color:var(--teal);margin-top:1px;flex-shrink:0}
+.evidence{margin:18px 0;background:white;border:1px solid var(--line);border-radius:14px;padding:20px 24px}.evidence .between{flex-wrap:wrap;gap:13px}.ok{font-size:14px;color:#4a4a4a;background:var(--light);border-radius:7px;padding:6px 12px;font-weight:650}.evidence .sub{font-size:14px;max-width:780px}.btns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.btns .tiny{color:var(--teal);height:auto;padding:7px 13px;display:inline-flex;align-items:center;gap:7px}
+details{margin-top:17px;border-top:1px solid var(--line);padding-top:13px}summary{cursor:pointer;color:var(--fg);font-size:14px;font-weight:600}details p{max-width:900px;margin-top:10px;color:var(--fg);font-size:14px}code{overflow-wrap:anywhere;font-size:12px}.foot{padding:0 3px 27px;color:var(--fg);font-size:13px;display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:space-between}
+@media(max-width:900px){.instrument{grid-template-columns:minmax(0,1fr) 238px}.plot{padding:17px 16px}aside{padding:18px 16px}.controls{gap:8px}.action{min-width:80px}}
+@media(max-width:740px){main,.top{width:94%}.instrument{display:flex;flex-direction:column}.intro{padding-top:18px;gap:14px}.tabs{width:100%}.tabs button{flex:1;padding:9px 5px;font-size:14px}.legend{font-size:12px;gap:5px 12px}.family small{display:none}.top{min-height:54px}.plot{padding:15px 12px 12px}.controls{display:grid;grid-template-columns:auto 1fr auto;gap:10px}.controls input{grid-row:1;grid-column:1/-1;margin:0;height:20px}.action{min-width:auto}.tiny{justify-self:end}.sub{font-size:14px}#chart{height:252px;margin-bottom:0}aside{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;align-items:center;padding:17px}aside>div:first-child{grid-row:1;grid-column:1}#dial{height:86px}#value{font-size:34px}#moment{font-size:13px}dl{grid-column:1/-1}dl div{padding:5px 0}dl div:last-child{padding-bottom:0}.note,.evidence{padding:15px}h2{font-size:17px}.note{font-size:14px;gap:9px}.ok{font-size:13px}.foot{font-size:12px}}
+@media print{body{background:white}header,.controls,.btns,.switch{display:none}aside{print-color-adjust:exact;-webkit-print-color-adjust:exact}main{width:100%}#chart{height:242px}.instrument,.evidence{break-inside:avoid}}
+@media(max-width:740px){aside .between{gap:2px;flex-wrap:wrap}#idx{white-space:nowrap;font-size:12px}.kicker{font-size:11px}}
+@media(max-width:370px){aside{padding:14px 12px;gap:8px}#value{font-size:28px}.tiny{padding:5px}.action{padding:8px}.controls{gap:6px}}
+.staticbox{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;margin-top:12px;align-items:center}
+.staticbox svg{width:100%;height:auto}.staticbox p{font-size:14px;color:var(--fg)}#reduction{font-size:21px;color:var(--teal);font-weight:650;margin-bottom:8px}
+@media(max-width:740px){.staticbox{display:block}}
+@media(max-width:1020px){.intro{flex-wrap:wrap}}@media(max-width:430px){.tabs button{font-size:13px;padding:8px 3px}.tabs span{display:none}}
+</style></head>
+<body><header><div class="top"><div class="row family"><svg class="logo" width="38" height="28" viewBox="0 0 38 28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path d="M1 15h8l5-12 8 22 5-15 4 5h6"/></svg>STM32 <small>F103C8T6</small></div><div class="switch"><button id="fr" lang="fr">FR</button><button id="zh" lang="zh">中文</button></div></div></header>
+<main><div class="between intro"><div><h1 data-i="title"></h1><p class="sub" data-i="subtitle"></p></div><div class="tabs"><button id="man"><span>01</span><b data-i="manual"></b></button><button id="auto"><span>02</span><b data-i="auto"></b></button><button id="bxb"><span>03</span><b>BXB2</b></button></div></div>
+<section class="instrument">
+<div class="plot"><div class="between plotTop"><h2 data-i="angle"></h2><div class="legend"><span><i></i><label data-i="fusion"></label></span><span><i class="raw"></i><label data-i="acc"></label></span><span id="legendLimit"><i class="threshold"></i><label data-i="th"></label></span></div></div>
+<svg id="chart" role="img"></svg>
+<div class="controls"><button id="play" class="action"></button><input id="seek" type="range" min="0" max="299" step="1" value="200"><select id="speed" class="tiny"><option value=".25">0.25×</option><option value=".5" selected>0.5×</option><option value="1">1×</option></select><button class="tiny" id="trigger" data-i="back"></button></div>
+</div>
+<aside>
+<div><div class="between"><div class="kicker" data-i="incline"></div><div class="mono" id="idx"></div></div>
+<svg id="dial" viewBox="0 0 240 115" aria-hidden="true">
+<defs><clipPath id="scope"><rect x="3" y="6" width="234" height="104" rx="8"/></clipPath></defs>
+<g clip-path="url(#scope)"><rect x="3" y="6" width="234" height="104" fill="#3c3c3c"/>
+<path d="M3 58H237M120 6V110" stroke="#afafaf" stroke-dasharray="4 5"/>
+<g id="plane"><rect x="-60" y="58" width="360" height="160" fill="#202020" opacity=".8"/>
+<path d="M-50 58H290" stroke="#cccccc" stroke-width="3.3"/>
+<path d="M90 38H150M90 78H150M105 48H135M105 68H135" stroke="#ababab" stroke-width="1.5"/></g>
+<path d="M55 58h39l9 8M185 58h-39l-9 8" stroke="#d7d7d7" stroke-width="3" fill="none"/><circle cx="120" cy="58" r="4" fill="#fff"/></g></svg></div>
+<div><div id="value"></div><div id="moment"></div></div>
+<dl><div><dt data-i="acc"></dt><dd id="aNow"></dd></div><div><dt data-i="base"></dt><dd id="baseVal"></dd></div><div><dt data-i="delta"></dt><dd id="offset"></dd></div></dl>
+</aside>
+<div class="note"><svg width="20" height="20" class="dot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7v2"/></svg><p id="note"></p></div>
+</section>
+<section class="evidence"><div class="between"><div><h2 data-i="proof"></h2><p class="sub" id="method"></p></div><div class="btns"><span class="ok" id="match"></span><button class="tiny" id="csv"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 1v9M4 6l4 4 4-4M2 10v4h12v-4"/></svg>CSV</button></div></div>
+<details id="more"><summary data-i="details"></summary><p id="point" class="mono"></p><p data-i="limits"></p><p id="errors"></p><p id="dig"></p></details></section>
+<section class="evidence"><h2 id="staticTitle"></h2>
+<div class="staticbox"><div><svg id="still" viewBox="0 0 530 155" role="img"></svg><div class="legend"><span><i></i><label data-i="fusion"></label></span><span><i class="raw"></i><label data-i="acc"></label></span></div></div>
+<div><div id="reduction"></div><p id="statText"></p><p style="margin-top:8px" id="statLimit"></p></div></div></section>
+<section class="evidence"><h2 id="periodTitle"></h2><p id="periodStats" style="color:var(--teal);font-size:18px;font-weight:650;margin-top:8px"></p><p class="sub" id="periodLimit"></p></section>
+<section class="evidence"><div class="between"><h2 id="thirdTitle"></h2><span class="ok" data-i="same"></span></div><p class="sub" id="thirdTest"></p>
+<details><summary id="thirdScope"></summary><p id="thirdLimit"></p><p><code id="thirdHash"></code></p></details></section>
+<div class="foot"><span>STM32F103C8T6 &nbsp; / &nbsp; I²C · IMU 0x70 &nbsp; / &nbsp; SPI · W25Q64 &nbsp; / &nbsp; UART · 9 600 bit/s</span><span>26–27.12.2026</span></div></main>
+<script>
+const data=@@DATA@@;
+const $=id=>document.getElementById(id);
+let lang=navigator.language.startsWith('zh')?'zh':'fr', which=1, index=200, playing=false, raf=0, init=true;
+const fr={
+ title:'Enregistreur de roulis',subtitle:'Trois essais sur STM32 · 300 échantillons par essai · Fréquence nominale de 100 Hz',
+ manual:'Bouton',auto:'Inclinaison',angle:'Angle de roulis',fusion:'Filtre complémentaire',acc:'Accéléromètre',th:'Seuil',back:'Retour à 0 s',
+ incline:'Roulis filtré',base:'Référence',delta:'Écart à la référence',proof:'Relecture après coupure de courant',details:'Données brutes, méthode et limites',
+ limits:'Les temps sont calculés à partir des indices. Les 200 premiers points précèdent le déclenchement. Les 100 suivants vont de 0 à +0,99 s. L’essai vérifie la restitution des données après une écriture terminée. La précision angulaire, la fréquence réelle et la tenue à une coupure pendant l’écriture restent à mesurer.',
+ foot:'Essais sur carte du 26 décembre 2026',play:'Lire',pause:'Pause',trigger:'Déclenchement',frame:'Échantillon',speed:'Vitesse de lecture',export:'Télécharger les 300 échantillons au format CSV',
+ notes:['Le bouton a déclenché la capture à −2,38°. Cet essai manuel ne fait intervenir ni angle de référence ni seuil.',
+ 'Le seuil de 30° est franchi à −0,20 s. Sur les 21 points de la zone grisée, le roulis reste du même côté de la référence (−0,80°). L’écart minimal atteint 30,14° et la norme minimale de l’accélération dans le plan YZ atteint 0,838 g pour un seuil de 0,5 g.'],
+ methods:['Comparaison des deux lectures de la mémoire W25Q64 par UART, avant et après redémarrage.',
+ 'Comparaison de la capture lue par SWD avant la coupure et des données relues dans la W25Q64 par UART après redémarrage.'],
+ same:'300 / 300 identiques',notice:'Avant la relecture du second essai, la carte a signalé une fois ERR,IMU_READ, puis elle est revenue à l’état READY. Cause indéterminée. Observation du 27 décembre sur 3 min',
+ statuses:'messages READY',err:'erreur signalée',statusNote:'Ces messages décrivent l’état de la carte environ deux fois par seconde.',files:'Fichiers comparés',nom:'Temps relatif au déclenchement'
+};
+const zh={
+ title:'横滚角记录仪',subtitle:'STM32 三次实板测试 · 每条记录 300 帧 · 标称采样频率 100 Hz',
+ manual:'手动按键',auto:'自动侧倾',angle:'横滚角曲线',fusion:'互补滤波',acc:'加速度计角度',th:'触发阈值',back:'回到触发点',
+ incline:'融合横滚角',base:'起始基准角',delta:'相对基准偏移',proof:'断电重启后回放核验',details:'原始读数、核验方法与局限',
+ limits:'时间按帧号和标称采样频率换算。前 200 帧在触发前，后 100 帧包含触发点，到 +0.99 秒结束。本次验证的是写入完成后断电重启的数据一致性。实际采样频率、绝对角度精度和写入途中掉电的表现仍需单独测试。',
+ foot:'实板测试于 2026 年 12 月 26 日',play:'播放',pause:'暂停',trigger:'触发',frame:'帧号',speed:'回放速度',export:'下载这条记录的 300 帧 CSV',
+ notes:['按键触发时的融合横滚角为 −2.38°。手动记录不使用基准角和侧倾阈值。',
+ '相对基准角偏移达到 30° 后，程序持续确认约 0.20 秒才触发。灰色区间内的 21 帧（编号 180 至 200）方向一致，最小偏移量为 30.14°，YZ 平面合加速度最小为 0.838 g，高于 0.5 g 的要求。'],
+ methods:['对比断电前和重启后两次通过串口从 W25Q64 读出的记录。','将断电前通过 SWD 读取的内存快照，与重启后通过串口从 W25Q64 读出的记录逐帧对比。'],
+ same:'300 / 300 帧一致',notice:'自动记录回放前出现过一次 ERR,IMU_READ，主板随后恢复 READY。原因尚未确定。12 月 27 日又观察了 3 分钟',
+ statuses:'条 READY 状态消息',err:'次报错',statusNote:'状态消息约每秒两条，只反映主板上报的状态。',files:'对比文件',nom:'相对触发时间'
+};
+fr.notes.push('Le bouton déclenche cet essai BXB2 à −17,20°. La projection YZ est faible. Seule la persistance des données est évaluée.');
+fr.methods.push('Après SAVE,OK, comparaison de deux relectures UART du même enregistrement BXB2, de part et d’autre de la coupure.');
+zh.notes.push('BXB2 手动触发时融合角为 −17.20°。YZ 投影较小，这一组只用于检查断电保存。');
+zh.methods.push('收到 SAVE,OK 后，逐帧对比同一条 BXB2 记录在断电前和重启后的两次串口回放。');
+let t,ev,plot;
+function fmt(n,p=2){return n.toFixed(p).replace('-','−').replace('.',lang==='fr'?',':'.')}
+const degrees=n=>fmt(n/100)+'°';
+const timeAt=i=>(i>200?'+':'')+fmt((i-200)/100)+' s';
+function labelPlay(){$('play').textContent=playing?'Ⅱ  '+t.pause:'▶  '+t.play}
+function stop(){playing=false;cancelAnimationFrame(raf);labelPlay()}
+function seek(i){
+ index=Math.max(0,Math.min(299,Math.round(i)));
+ const [j,ay,az,gx,acc,roll]=ev.rows[index];
+ $('seek').value=index;$('seek').setAttribute('aria-valuetext',t.frame+' '+index+', '+timeAt(index));
+ $('idx').textContent=String(index).padStart(3,'0')+' / 299';
+ $('plane').setAttribute('transform','rotate('+(-roll/100)+' 120 58)');
+ $('value').textContent=degrees(roll);
+ $('moment').textContent=timeAt(index)+(index===200?' · '+t.trigger:'');
+ $('aNow').textContent=degrees(acc);$('baseVal').textContent=which===1?degrees(ev.base):'—';
+ $('offset').textContent=which===1?degrees(roll-ev.base):'—';
+ $('point').textContent=t.frame+' '+index+'   ·   AY '+ay+'   ·   AZ '+az+'   ·   GX '+gx;
+ if(plot){
+  $('marker').setAttribute('transform','translate('+plot.x(index)+' 0)');
+  $('dotA').setAttribute('cy',plot.y(acc));$('dotR').setAttribute('cy',plot.y(roll));
+ }
+}
+function refresh(){
+ t=lang==='fr'?fr:zh;ev=data.items[which];stop();
+ document.documentElement.lang=lang;document.title='STM32 · '+t.title;
+ document.querySelectorAll('[data-i]').forEach(n=>n.textContent=t[n.dataset.i]);
+ for(const id of ['fr','zh','man','auto','bxb'])$(id).setAttribute('aria-pressed',String(id===lang||id===['man','auto','bxb'][which]));
+ $('legendLimit').style.display=which===1?'':'none';
+ $('seek').setAttribute('aria-label',t.frame);$('chart').setAttribute('aria-label',t.angle+' · '+t.nom);
+ $('speed').setAttribute('aria-label',t.speed);$('csv').setAttribute('aria-label',t.export);$('csv').title=t.export;
+ $('note').textContent=t.notes[which];$('method').textContent=t.methods[which];$('match').textContent=t.same;
+ const w=data.watch;
+ $('errors').textContent=t.notice+' · '+w.ready+' / '+w.total+' '+t.statuses+' · '+w.err+' '+t.err+' · '+t.statusNote;
+ $('dig').replaceChildren();const code=document.createElement('code');code.textContent=t.files+' · '+ev.files.join(' ↔ ')+'\nSHA-256 · '+ev.sha;
+ code.style.whiteSpace='pre-wrap';$('dig').appendChild(code);
+ stillChart();
+ draw();
+}
+function stillChart(){
+ const s=data.still,f=lang==='fr',sdA=fmt(s.acc.sd,3)+'°',sdR=fmt(s.roll.sd,3)+'°',delta=fmt(s.delta,3)+'°';
+ const k=data.clock;
+ $('thirdTitle').textContent=f?'Troisième enregistrement · BXB2':'第 3 条手动存档 · BXB2';
+ $('thirdTest').textContent=f?'Après la mise à jour, un appui sur le bouton a porté le nombre d’enregistrements de deux à trois. Les deux exports UART du dernier événement, avant et après la coupure de courant, sont identiques octet par octet.':'更新固件后，通过左键新增一次记录，存档数由 2 变为 3。写入完成后断电重启，最新一条记录的两份串口导出 CSV 逐字节一致。';
+ $('thirdScope').textContent=f?'Portée de l’essai et empreinte des deux CSV':'核验范围与两份 CSV 的校验值';
+ $('thirdLimit').textContent=f?'La coupure a eu lieu après la fin de l’écriture. La projection de l’accélération dans le plan YZ reste sous le seuil de 0,5 g. Cet essai manuel vérifie la conservation des données.':'本次只验证写入完成后的断电保存。全部 300 帧的 YZ 平面合加速度投影均低于 0.5 g，不能用于验证自动侧倾触发或角度精度。';
+ $('thirdHash').textContent='SHA-256 · '+data.third;
+ $('periodTitle').textContent=f?'Période de lecture du capteur · BXB2':'传感器读取周期 · BXB2';
+ $('periodStats').textContent=k.n.toLocaleString(lang==='fr'?'fr-FR':'zh-CN')+(f?' intervalles · ':' 个间隔 · ')+fmt(k.lo/1000,3)+' – '+fmt(k.hi/1000,3)+' ms · '+(f?'Écart crête à crête de ':'峰峰差 ')+(k.hi-k.lo)+' µs';
+ $('periodLimit').textContent=f?'Sur carte, le micrologiciel BXB2 mesure le temps entre deux débuts de lecture. Les 14 fenêtres de 500 intervalles sont issues du compteur TIM3, qui cadence aussi les lectures. La fréquence absolue reste à vérifier avec une horloge indépendante.':'新版固件共统计 14 组，每组 500 个相邻读取启动时刻的间隔。TIM3 同时用于调度与计时，绝对频率仍需独立时钟验证。';
+ $('staticTitle').textContent=f?'Stabilité à l’arrêt · 5 minutes':'斜放静置测试 · 5 分钟';
+ $('reduction').textContent=f?'Écart-type réduit de '+fmt(s.sd_drop,1)+' %':'融合角标准差降低 '+fmt(s.sd_drop,1)+'%';
+ $('statText').textContent=f?'Sur 600 messages READY reçus à environ 2 Hz, l’écart-type passe de '+sdA+' pour l’accéléromètre seul à '+sdR+' après fusion.':'共 600 条 READY 状态，约每秒 2 条。加速度计角度的标准差为 '+sdA+'，融合角为 '+sdR+'。';
+ $('statLimit').textContent=f?'Différence des moyennes (fusion moins accéléromètre) de '+delta+'. Le capteur était immobile et incliné. Sans référence externe, la précision absolue reste inconnue.':'融合角均值减去加速度计角度均值为 '+delta+'。小板斜放，真实倾角未知。这项测试只衡量静态波动，绝对精度仍待测。';
+ const x=a=>49+455*a/300,y=a=>14+(-a-1.5)*41.5;
+ let svg='';
+ for(const a of [-1.5,-2.5,-3.5,-4.5])svg+='<path d="M49 '+y(a)+'H504" stroke="#e3e3e3"/><text x="42" y="'+(y(a)+4)+'" text-anchor="end" fill="#636363" font-size="12">'+fmt(a,1)+'°</text>';
+ for(let i=0;i<6;i++)svg+='<text x="'+x(i*60)+'" y="153" text-anchor="middle" fill="#636363" font-size="12">'+i+' min</text>';
+ for(const [idx,col] of [[1,'#727272'],[2,'#121212']])svg+='<polyline stroke="'+col+'" stroke-width="'+(idx===1?1.1:1.9)+'" stroke-linejoin="round" fill="none" points="'+s.rows.map(r=>x(r[0]).toFixed(2)+','+y(r[idx]).toFixed(2)).join(' ')+'"/>';
+ $('still').innerHTML=svg;$('still').setAttribute('aria-label',$('staticTitle').textContent);
+}
+function draw(){
+ const chart=$('chart'),w=chart.clientWidth,h=chart.clientHeight;
+ const l=38,r=w-19,u=36,b=h-30,min=[-1200,-5000,-2000][which],step=[200,1000,400][which];
+ const x=i=>l+(r-l)*i/300,y=c=>u+(b-u)*c/min;
+ plot={x,y,l,r};const buf=[];
+ function line(x1,y1,x2,y2,stroke='#e3e3e3',dash=''){
+  buf.push('<line x1="'+x1+'" x2="'+x2+'" y1="'+y1+'" y2="'+y2+'" stroke="'+stroke+'" stroke-dasharray="'+dash+'"/>');
+ }
+ function txt(a,c,s,anchor='middle',fill='#636363',bold=450){
+  buf.push('<text x="'+a+'" y="'+c+'" text-anchor="'+anchor+'" fill="'+fill+'" font-size="12" font-weight="'+bold+'">'+s+'</text>');
+ }
+ if(which===1)buf.push('<rect x="'+x(180)+'" width="'+(x(200)-x(180))+'" y="'+u+'" height="'+(b-u)+'" fill="#dfdfdf"/>');
+ for(let a=0;a>=min;a-=step){line(l,y(a),r,y(a));txt(l-7,y(a)+4,fmt(a/100,0)+'°','end')}
+ for(let a=0;a<=300;a+=100){
+  const at=x(a);
+  line(at,u,at,b);
+  txt(at,b+22,['−2 s','−1 s','0 s','+1 s'][a/100]);
+ }
+ if(which===1){
+  const lim=ev.base-3000;
+  line(l,y(lim),r,y(lim),'#424242','6 4');txt(l+4,y(lim)+16,degrees(lim),'start','#424242',600);
+ }
+ line(x(200),u-9,x(200),b,'#434343','4 3');
+ txt(x(200),18,t.trigger,'middle','#313131',650);
+ for(const [col,clr,stroke] of [[4,'#727272',1.45],[5,'#121212',3]]){
+  const pts=ev.rows.map(row=>x(row[0]).toFixed(2)+','+y(row[col]).toFixed(2)).join(' ');
+  buf.push('<polyline fill="none" stroke="'+clr+'" stroke-width="'+stroke+'" stroke-linecap="round" stroke-linejoin="round" points="'+pts+'"/>');
+ }
+ buf.push('<g id="marker"><line y1="'+u+'" y2="'+b+'" stroke="#313131" opacity=".66"/><circle id="dotA" r="4.3" fill="#727272" stroke="white" stroke-width="1.5"/><circle id="dotR" r="5.6" fill="#121212" stroke="white" stroke-width="2"/></g>');
+ chart.innerHTML=buf.join('');seek(index);
+}
+function pick(i){stop();init=false;seek(i)}
+$('play').onclick=()=>{
+ if(playing){stop();return}
+ if(init||index===299)seek(0);
+ init=false;playing=true;labelPlay();
+ const start=performance.now(),from=index,rate=Number($('speed').value);
+ function step(now){
+  if(!playing)return;
+  seek(from+Math.floor(Math.max(0,now-start)*rate/10));
+  if(index>=299)stop();else raf=requestAnimationFrame(step);
+ }
+ raf=requestAnimationFrame(step);
+};
+$('speed').onchange=()=>{if(playing){stop();$('play').click()}};
+$('seek').oninput=e=>pick(Number(e.target.value));
+$('trigger').onclick=()=>{pick(200);init=true};
+function pointer(e){const bounds=$('chart').getBoundingClientRect();pick((e.clientX-bounds.left-plot.l)/(plot.r-plot.l)*300)}
+$('chart').onpointerdown=e=>{if(e.button===0){$('chart').setPointerCapture(e.pointerId);pointer(e)}};
+$('chart').onpointermove=e=>{if($('chart').hasPointerCapture(e.pointerId))pointer(e)};
+for(const key of ['fr','zh'])$(key).onclick=()=>{lang=key;refresh()};
+['man','auto','bxb'].forEach((key,i)=>$(key).onclick=()=>{which=i;index=200;init=true;refresh()});
+$('csv').onclick=()=>{
+ const link=document.createElement('a'),url=URL.createObjectURL(new Blob(['\uFEFF',ev.csv],{type:'text/csv;charset=utf-8'}));
+ link.href=url;link.download=ev.files[1];document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+refresh();new ResizeObserver(draw).observe($('chart'));
+</script></body></html>
